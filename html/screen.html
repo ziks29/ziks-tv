@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+<!-- #root is laid out at the screen's REAL aspect and squeezed to the 1280x720 texture, so it looks right once stretched onto the prop -->
+<div id="root">
+  <div id="media">
+    <video id="movie" playsinline preload="auto"></video>
+    <div id="youtube" hidden></div>
+    <div id="ytcover" hidden><img id="ytcoverImg" alt="" referrerpolicy="no-referrer"></div>
+  </div>
+  <div id="error" hidden></div>
+
+  <!-- sidebar: full on Home, icons only on every other screen (built from model().nav) -->
+  <nav id="side" class="side" hidden></nav>
+
+  <!-- Home -->
+  <section id="home" class="layer page" hidden>
+    <header class="ph">
+      <h1 id="homeTitle"></h1>
+      <div id="clock" class="clock">--:--</div>
+    </header>
+    <button id="shelf" class="herocard" data-action="shelf">
+      <img id="shelfImg" class="now-img" alt="" hidden>
+      <div class="now-fade"></div>
+      <div class="now-text">
+        <div id="shelfKicker" class="cap"></div>
+        <div id="shelfTitle" class="now-title"></div>
+        <div id="shelfText" class="now-sub"></div>
+        <div id="shelfProgress" class="now-bar" hidden><div id="shelfProgressFill"></div></div>
+      </div>
+    </button>
+    <div id="upBox" class="upbox">
+      <div class="uph"><span id="upTitle"></span><span id="upCount" class="muted"></span></div>
+      <div id="upRows"></div>
+    </div>
+    <div id="hhBox" class="hhbox" hidden>
+      <div id="hhTitle" class="uph"></div>
+      <div id="hhRows" class="hh"></div>
+    </div>
+    <div class="acts">
+      <button id="actLink" class="pill w" data-action="b:link"></button>
+      <button id="actApp" class="pill" data-action="b:app" hidden></button>
+    </div>
+  </section>
+
+  <!-- text input: one wide field with Add / Play, playlist + history in two columns under it -->
+  <section id="input" class="layer page" hidden>
+    <header class="ph">
+      <div class="ph-l"><button class="ghost back" data-action="back" id="backBtn"></button><div><h1 id="inputLabel"></h1><div id="inputSub" class="sub"></div></div></div>
+      <div id="clock2" class="clock">--:--</div>
+    </header>
+    <div class="field" id="field"><span id="inputIcon" class="field-icon"></span><span class="field-text"><span id="fieldText"></span><span class="caret"></span></span>
+      <button class="pill glass" id="addBtn" data-action="add" hidden></button>
+      <button class="pill w" id="submitBtn" data-action="submit"></button>
+    </div>
+    <div id="inputError" class="field-error"></div>
+    <div id="inputLists" class="lists" hidden>
+      <div id="plCol" class="lcol" data-wheel="pl" hidden><div class="lhead"><span id="plTitle"></span><span class="lhead-r"><button class="tool" id="plLoop" data-action="plloop"></button><button class="lclear" id="plClear" data-action="plclear"></button></span></div><div id="plRows"></div><div class="sb" id="plSb" hidden><i id="plSbThumb"></i></div></div>
+      <div id="hiCol" class="lcol" data-wheel="hi" hidden><div class="lhead"><span id="hiTitle"></span></div><div id="hiRows"></div><div class="sb" id="hiSb" hidden><i id="hiSbThumb"></i></div></div>
+    </div>
+    <div class="field-hint" id="inputHint"></div>
+  </section>
+
+  <!-- list screen drawn for addon apps (seasons / episodes / audio ...) and the job picker -->
+  <section id="grid" class="layer page" hidden>
+    <header class="ph">
+      <div class="ph-l"><button class="ghost back" data-action="back" id="gridBack"></button><div><h1 id="gridTitle"></h1><div id="gridSub" class="sub"></div></div></div>
+      <div id="clock3" class="clock">--:--</div>
+    </header>
+    <div id="gridPoster" class="poster" hidden><img id="gridPosterImg" alt=""></div>
+    <div id="gridStatus" class="grid-status"></div>
+    <div id="gridList" class="grid-list"></div>
+    <div id="gridPager" class="pager" hidden>
+      <button class="ghost pg prev" data-action="page:-1" id="pagePrev"></button>
+      <span id="pageText">1 / 1</span>
+      <button class="ghost pg next" data-action="page:1" id="pageNext"></button>
+    </div>
+  </section>
+
+  <!-- Settings: groups of rows and sliders -->
+  <section id="form" class="layer page" hidden>
+    <header class="ph">
+      <div class="ph-l"><button class="ghost back" data-action="back" id="formBack"></button><div><h1 id="formTitle"></h1><div id="formSub" class="sub"></div></div></div>
+      <div id="clock5" class="clock">--:--</div>
+    </header>
+    <div id="formGroups" class="groups"></div>
+    <div id="formNote" class="form-note"></div>
+  </section>
+
+  <!-- player overlay: title, time bar, floating control capsule (only while somebody controls the TV) -->
+  <section id="osd" class="layer osd" hidden>
+    <div class="osd-top"><div id="osdTitle" class="osd-title"></div><div id="osdSub" class="osd-sub"></div></div>
+    <div class="osd-bottom">
+      <div class="osd-time"><span id="tPos">0:00</span><div class="progress" data-action="seek" id="progress"><div class="progress-fill" id="progressFill"></div><b class="knob" id="progressKnob"></b></div><span id="tDur">0:00</span></div>
+      <div class="capsule" id="capsule">
+        <div class="btns" id="osdBtns"></div>
+        <span class="csep"></span>
+        <div class="vol"><span id="volIcon"></span><div class="vol-bar" data-action="vol" id="volBar"><div class="vol-fill" id="volFill"></div></div><span id="volText">50%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- playlist drawer: opens over the right side of the video -->
+  <section id="panel" class="drawer" hidden data-wheel="pn">
+    <div class="tabs"><button id="tabPl" data-action="pltab:pl"></button><button id="tabHi" data-action="pltab:hi"></button><button class="tool close" id="plClose" data-action="plclose"></button></div>
+    <div class="pn-head"><span id="pnCount"></span><span class="pn-tools"><button class="tool" id="pnLoop" data-action="plloop"></button><button class="tool" id="pnClear" data-action="plclear"></button></span></div>
+    <div id="pnRows" class="pn-rows"></div>
+    <div class="sb" id="pnSb" hidden><i id="pnSbThumb"></i></div>
+    <div class="pn-input">
+      <div class="field small" id="pnField"><span class="field-text"><span id="pnText"></span><span class="caret"></span></span>
+        <button class="fbtn" id="pnAdd" data-action="add"></button>
+        <button class="fbtn go" id="pnGo" data-action="submit"></button>
+      </div>
+      <div class="pn-line"><span id="pnErr" class="field-error"></span><span id="pnHint" class="field-hint"></span></div>
+    </div>
+  </section>
+
+  <div id="cursor" hidden></div>
+</div>
+
+<script src="locale.js"></script>
+<script src="hls.min.js"></script>
+<script src="youtube.js"></script>
+<script src="player.js"></script>
+<script src="access.js"></script>
+<script src="tvapp.js"></script>
+<script src="render.js"></script>
+<script src="tv.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;cursor:none}
+  #c{position:fixed;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;resize:none;outline:none;cursor:none}
+</style>
+</head>
+<body>
+<!-- Invisible input catcher for ziks-tv control mode. It draws nothing: it only reports keys and pasted text to Lua, which drives the TV's own interface inside the DUI. -->
+<textarea id="c" autocomplete="off" spellcheck="false"></textarea>
+<script>
+(function () {
+  'use strict';
+  const resource = typeof GetParentResourceName === 'function' ? GetParentResourceName()
+    : (window.location.hostname.startsWith('cfx-nui-') ? window.location.hostname.slice(8) : 'ziks-tv');
+  const box = document.getElementById('c');
+  let on = false;
+
+  function post(name, body) {
+    fetch('https://' + resource + '/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  }
+
+
+  window.addEventListener('message', (event) => {
+    const d = event.data || {};
+    if (d.action !== 'catch') return;
+    on = !!d.on;
+    box.value = '';
+    if (on) box.focus(); else box.blur();
+  });
+
+  // The mouse is NOT handled here: Lua reads the game cursor (NUI focus is keyboard-only), so there is a single cursor.
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Paste is recognised by the PHYSICAL key (e.code), not the character: on a Russian/Ukrainian/other layout
+  // Ctrl+V reports e.key = 'м' and would never match 'v' (then it was swallowed or typed as a letter).
+  const isPaste = (e) => ((e.ctrlKey || e.metaKey) && (e.code === 'KeyV' || e.key === 'v' || e.key === 'V')) ||
+    (e.shiftKey && e.code === 'Insert') || (e.shiftKey && e.key === 'Insert');
+  let pasted = false;
+
+  document.addEventListener('keydown', (e) => {
+    if (!on) return;
+    if (isPaste(e)) {
+      // leave the key alone so the browser fires its paste event; if it does not (some CEF builds), read the clipboard
+      pasted = false;
+      setTimeout(() => {
+        if (pasted || !on || typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.readText) return;
+        navigator.clipboard.readText().then((t) => { if (t && !pasted && on) { pasted = true; post('tvPaste', { text: String(t) }); } }).catch(() => {});
+      }, 150);
+      return;
+    }
+    // dead keys (accents) and IME composition: let the box compose the text, the input event below sends the result
+    if (e.isComposing || e.key === 'Dead' || e.key === 'Process') return;
+    e.preventDefault();
+    // AltGr (reported as Ctrl+Alt on Windows) produces real characters on many layouts (@ \\ ~ | { } ...): keep those
+    const altGr = (e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey);
+    if (!altGr && (e.ctrlKey || e.metaKey || e.altKey)) return;   // other shortcuts (Ctrl+C, Alt+Shift to switch layout...) never turn into typed letters
+    post('tvKey', { key: e.key, ctrl: false, shift: !!e.shiftKey });
+  });
+  box.addEventListener('input', (e) => {
+    if (!on || e.isComposing) return;
+    const text = box.value; box.value = '';
+    if (text) post('tvPaste', { text });
+  });
+  document.addEventListener('paste', (e) => {
+    if (!on) return;
+    e.preventDefault();
+    const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (text) { pasted = true; post('tvPaste', { text }); }
+  });
+  box.addEventListener('blur', () => { if (on) setTimeout(() => box.focus(), 0); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>ziks-tv test pattern</title>
+<style>html,body{margin:0;background:#0b0b0c;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script>
+// Test pattern for /tvtool: drawn for a screen of aspect A on a fixed 1280x720 texture. The picture is
+// pre-scaled so squares stay square on the screen. Asymmetric on purpose (TOP / TL / arrow) so a mirrored
+// or flipped texture is obvious in-game.
+const c = document.getElementById('c'), g = c.getContext('2d');
+const TEX_W = 1280, TEX_H = 720;
+let aspect = TEX_W / TEX_H, label = 'ziks-tv';
+function draw() {
+  const W = aspect * TEX_H, H = TEX_H;           // logical size with the screen's real aspect
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, TEX_W, TEX_H);
+  g.setTransform(TEX_W / W, 0, 0, 1, 0, 0);
+  g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#26262b'; g.lineWidth = 2;
+  const cell = H / 9;
+  for (let x = 0; x <= W; x += cell) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y <= H; y += cell) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.strokeStyle = '#3a3a42'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, H); g.moveTo(W, 0); g.lineTo(0, H); g.stroke();
+  g.strokeStyle = '#e5484d'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);       // edge check
+  g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(10, 10); g.lineTo(150, 10); g.lineTo(10, 150); g.fill(); // top-left marker
+  g.fillStyle = '#f4f4f5'; g.font = '700 34px sans-serif'; g.textAlign = 'left'; g.fillText('TL', 26, 62);
+  g.textAlign = 'center'; g.fillText('TOP', W / 2, 66);
+  g.beginPath(); g.moveTo(W / 2, 80); g.lineTo(W / 2 - 22, 118); g.lineTo(W / 2 + 22, 118); g.fill(); // arrow up
+  g.font = '700 64px sans-serif'; g.fillText(label, W / 2, H / 2 - 6);
+  g.fillStyle = '#9a9aa3'; g.font = '600 38px sans-serif';
+  g.fillText(aspect.toFixed(3) + ':1  (' + (aspect >= 1 ? (aspect).toFixed(2) + ' : 1' : '1 : ' + (1 / aspect).toFixed(2)) + ')', W / 2, H / 2 + 52);
+  g.strokeStyle = '#f4f4f5'; g.lineWidth = 3;                                           // centre cross
+  g.beginPath(); g.moveTo(W / 2 - 24, H - 90); g.lineTo(W / 2 + 24, H - 90); g.moveTo(W / 2, H - 114); g.lineTo(W / 2, H - 66); g.stroke();
+}
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (d && d.action === 'pattern') {
+    const a = Number(d.aspect);
+    aspect = a > 0.1 && a < 10 ? a : TEX_W / TEX_H;
+    label = String(d.label || '').slice(0, 40);
+    draw();
+  }
+});
+draw();
+</script></body></html>
