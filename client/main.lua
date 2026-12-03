@@ -158,7 +158,7 @@ end
 
 ---Is this entity a configured TV model? Cheap (hash lookup): used by the eye's canInteract.
 function M.isTv(entity)
-    if type(entity) ~= 'number' then return false end
+    if type(entity) ~= 'number' or entity == 0 or not DoesEntityExist(entity) then return false end
     local name = hashes[GetEntityModel(entity)]
     return name ~= nil and quads[name] ~= nil
 end
